@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# 环境变量与密钥（不要提交到仓库）
+.env
+.env.*
+!.env.example
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.iml
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Node / 前端构建产物
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# 系统与日志
+.DS_Store
+Thumbs.db
+*.log
