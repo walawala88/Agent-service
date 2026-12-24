@@ -7,13 +7,12 @@ from starlette.responses import JSONResponse
 from app.core.logging import configure_logging, get_logger
 from app.core.config import settings
 from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
-from app.agents.insurance_advisor import init_insurance_agent
 import sys
 from app.infra.checkpointer import (
     close_checkpointer,
     init_checkpointer,
 )
-
+from app.agents.orchestrator import init_insurance_orchestrator
 #日志配置
 configure_logging(settings.logging.level)
 #获取日志记录
@@ -31,7 +30,7 @@ async def lifespan(app: FastAPI):
         # 2.初始化Checkpointer
         checkpointer = await init_checkpointer()
         # 3.初始化保险顾问Agent
-        app.state.agent = init_insurance_agent(checkpointer)
+        app.state.agent = init_insurance_orchestrator(checkpointer)
         yield
     finally:
         # 4.关闭RAG资源

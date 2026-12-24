@@ -75,9 +75,9 @@ class ChatThreadService:
         await self.agent.checkpointer.adelete_thread(str(thread_id))
 
     async def get_history(
-            self,
-            thread_id: UUID,
-            user_id: int,
+        self,
+        thread_id: UUID,
+        user_id: int,
     ) -> ChatHistoryResponse:
         # 1.校验会话归属
         thread = await self.repository.find_owned(thread_id, user_id)
@@ -88,47 +88,45 @@ class ChatThreadService:
         config = {"configurable": {"thread_id": str(thread_id)}}
         snapshot = await self.agent.aget_state(config)
 
-        # 3.只保留用户消息和AI消息，并为AI消息还原本轮附加信息
-        messages: list[ChatMessageResponse] = []
-        # 本轮对话中工具检索到的条款来源/候选产品，格式与 SSE additional_info 一致
-        clause_sources: dict[str, Any] = {}
-        candidate_products: list[Any] = []
+        # 3.读取additional_info
+        additional_infos = snapshot.values.get("additional_info", {})
+
+        # 4.处理消息历史
+        messages = []
         for message in snapshot.values.get("messages", []):
-            # 3.1.用户消息：开启新一轮对话，清空上一轮残留的附加信息
+            # 4.1.只保留用户消息和AI消息
             if isinstance(message, HumanMessage):
-                clause_sources = {}
-                candidate_products = []
-                if message.text:
-                    messages.append(ChatMessageResponse(role="user", content=message.text))
+                role = "user"
+            elif isinstance(message, AIMessage):
+                role = "assistant"
+            else:
                 continue
 
-            # 3.2.工具消息：收集条款来源和候选产品，供后续助手回答带上附加信息
-            if isinstance(message, ToolMessage):
-                if message.name == "query_product_clause":
-                    clause_sources.update(_parse_clause_sources(message.content))
-                elif message.name == "query_candidate_products":
-                    candidate_products.extend(_parse_candidate_products(message.content))
-                continue
-
-            # 3.3.助手消息：附带本轮已检索到的附加信息
-            if isinstance(message, AIMessage):
-                if not message.text:
-                    continue
+            # 4.2.组装信息
+            if message.text:
                 messages.append(
                     ChatMessageResponse(
-                        role="assistant",
+                        role=role,
                         content=message.text,
-                        additional_info=_build_additional_info(clause_sources, candidate_products),
+                        additional_info=additional_infos.get(message.id),
                     )
                 )
-                # 最终回答（无 tool_calls）后清空，避免带入下一轮
-                if not message.tool_calls:
-                    clause_sources = {}
-                    candidate_products = []
+
+        # 5.处理interrupt
+        interrupts = None
+        if hasattr(snapshot, 'interrupts') and snapshot.interrupts:
+            interrupts = snapshot.interrupts
+        elif hasattr(snapshot, 'tasks') and snapshot.tasks:
+            for task in snapshot.tasks:
+                if hasattr(task, 'interrupts') and task.interrupts:
+                    interrupts = task.interrupts
+                    break
+
 
         return ChatHistoryResponse(
             thread_id=thread_id,
             messages=messages,
+            interrupt = interrupts[0].value if interrupts else None
         )
 
 

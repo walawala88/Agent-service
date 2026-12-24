@@ -4,11 +4,53 @@ from decimal import Decimal
 from langchain.tools import tool
 from fastapi.encoders import jsonable_encoder
 from langgraph.config import get_stream_writer
+from langgraph.prebuilt import ToolRuntime
+from langgraph.types import interrupt
 
-from app.infra.database import AsyncSessionFactory
+from app.agents.schemas import InsuranceAgentContext
+from app.core.logging import get_logger
+from app.infra.database import AsyncSessionFactory, session_scope
+from app.modules.insurance_plan.schemas import InsurancePlanCreate
+from app.modules.insurance_plan.service import InsurancePlanService
 from app.modules.product.models import Product
 from app.modules.product.service import ProductService
 
+logger = get_logger(__name__)
+
+
+@tool
+async def save_insurance_plan(
+    plan: InsurancePlanCreate,
+    runtime: ToolRuntime[InsuranceAgentContext],
+) -> dict[str, str]:
+    """请用户确认后，保存当前保险推荐方案。"""
+
+    decision = interrupt(  # 中断执行，把方案发给用户看看
+        {
+            "plan": plan.model_dump(mode="json"),
+            "confirm_info": "是否确认保存这份保险推荐方案？",
+            "action": ["approve", "reject"],
+        }
+    )
+    # 如果用户拒绝，则拒绝向下执行
+    if decision.get("action") != "approve":
+        return {"message": f"用户取消保存保险方案, 原因:{decision.get('reject_reason')}"}
+
+    try:
+        async with session_scope() as session:
+            service = InsurancePlanService(session)
+            plan_id = await service.create_plan(
+                user_id=runtime.context.user_id,
+                data=plan,
+            )
+    except Exception as e:
+        logger.exception("保存保险方案失败")
+        return {"message": f"保险方案保存失败: {e}"}
+
+    return {
+        "plan_id": str(plan_id),
+        "message": "保险方案保存成功",
+    }
 @tool
 async def query_candidate_products(
     categories: list[str],
@@ -80,3 +122,4 @@ async def query_product_clause(
 
     # 以JSON格式返回
     return json.dumps(sources, ensure_ascii=False)
+
