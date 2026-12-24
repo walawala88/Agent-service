@@ -1,6 +1,6 @@
 <div align="center">
 
-# 安心保 · 智能保险顾问与保险商城
+# 智能保险顾问与保险商城
 
 **基于 LangGraph 多 Agent 编排的智能保险咨询 / 推荐 / 投保演示平台**
 
@@ -12,7 +12,7 @@ FastAPI · LangGraph · LangChain · Milvus RAG · PostgreSQL · React + Ant Des
 
 ## 项目简介
 
-「安心保」是一个面向保险场景的智能客服与保险商城演示项目，由三部分组成：
+该项目是一个面向保险场景的智能客服与保险商城演示项目，由三部分组成：
 
 | 模块 | 说明 |
 | --- | --- |
