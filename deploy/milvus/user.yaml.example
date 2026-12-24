@@ -1,0 +1,14 @@
+# Milvus rerank（重排）模型配置示例
+# 使用方法：复制本文件为 user.yaml，并将 apikey 替换为你的 DashScope API Key
+# 注意：user.yaml 已被 .gitignore 忽略，切勿提交包含真实 Key 的配置
+credential:
+  dashscope_apikey:
+    apikey: YOUR_DASHSCOPE_API_KEY
+
+function:
+  rerank:
+    model:
+      providers:
+        ali:
+          credential: dashscope_apikey
+          # url: https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank

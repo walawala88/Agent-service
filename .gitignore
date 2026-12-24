@@ -27,3 +27,6 @@ frontend/dist/
 .DS_Store
 Thumbs.db
 *.log
+
+# 含 API Key 的本地服务配置（保留模板 user.yaml.example）
+deploy/milvus/user.yaml
